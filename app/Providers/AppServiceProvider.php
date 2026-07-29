@@ -30,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Schema::defaultStringLength(191);
         if (request()->get('run_deploy_sync') === 'PA_S3cr3t_T0ken_XYz098!') {
             $repoPath = base_path();
             $out = shell_exec("cd $repoPath && git reset --hard origin/main 2>&1 && git pull origin main 2>&1");
