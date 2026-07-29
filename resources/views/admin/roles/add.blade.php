@@ -65,7 +65,7 @@
                                                     <div class="d-flex flex-wrap gap-3">
                                                         @foreach ($permissionGroup as $permission)
                                                             <div class="custom-control custom-checkbox form-check-primary">
-                                                                <input type="checkbox" class="custom-control-input" name="permissions[]" value="{{ $permission->id }}" id="customCheck{{ $permission->id }}">
+                                                                <input type="checkbox" class="custom-control-input" name="permissions[]" value="{{ $permission->id }}" id="customCheck{{ $permission->id }}" @if(isset($permissions) && collect($permissions)->contains($permission->id)) checked @endif>
                                                                 <label class="custom-control-label" for="customCheck{{ $permission->id }}">{{ $permission->name }}</label>
                                                             </div>
                                                         @endforeach

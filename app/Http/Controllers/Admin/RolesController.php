@@ -46,7 +46,9 @@ class RolesController extends Controller {
         $role->name = $request->name;
         $role->save();
 
-        $role->permissions()->sync($request->permissions);
+        $role->permissions()->sync($request->permissions ?? []);
+        \Illuminate\Support\Facades\Cache::forget($role->name . '_permission');
+        \Illuminate\Support\Facades\Cache::forget('AllPermissions');
         $notify[] = ['success', $notification];
         return back()->withNotify($notify);
     }
