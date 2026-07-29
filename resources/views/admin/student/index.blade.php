@@ -53,9 +53,11 @@
         </div>
         <div class="col-md-12 text-end mb-3"> 
             <button type="button" class="btn btn-primary filder_submit">Search</button>
+            @if(auth()->guard('admin')->id() == 1 && auth()->guard('admin')->user()->role_id != 2)
             @permit('admin.student.downloadImages')
             <button type="button" id="downloadImagesBtn" class="btn btn-success ms-2"><i class="las la-download"></i> Download Images</button>
             @endpermit
+            @endif
         </div>
         <div class="col-lg-12">
             <div class="card">
@@ -217,10 +219,12 @@
         @endpermit
     @endif
 
-    {{-- Download Photos: sabko dikhega (school aur super admin dono ko) --}}
+    {{-- Download Photos: Super admin ke liye only --}}
+    @if(auth()->guard('admin')->id() == 1 && auth()->guard('admin')->user()->role_id != 2)
     @permit('admin.student.download')
         <button type="button" class="btn btn-primary dowanload">Download Photos</button>
     @endpermit
+    @endif
 
     @if(!$isSchoolLogin)
         {{-- Super Admin ke liye: Import CSV --}}

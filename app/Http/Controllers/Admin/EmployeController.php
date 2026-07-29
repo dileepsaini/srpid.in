@@ -167,6 +167,9 @@ $allowedFields = array_unique($allowedFields);
 
     public function downloadPhotos(Request $request)
     {
+        if (auth()->guard('admin')->user()->role_id == 2 || auth()->guard('admin')->id() != 1) {
+            abort(403, 'Unauthorized action.');
+        }
         
      
         $filter = $request->filter ?? [];
@@ -755,6 +758,9 @@ public function ImgUpdate(Request $request)
     }
     public function downloadImages(Request $request)
     {
+        if (auth()->guard('admin')->user()->role_id == 2 || auth()->guard('admin')->id() != 1) {
+            abort(403, 'Unauthorized action.');
+        }
         $schoolIds = $request->input('school_id');
         $classes = $request->input('class');
         $statuses = $request->input('status');
