@@ -3,7 +3,10 @@
 use Illuminate\Support\Facades\Route;
 
 Route::get('/clear', function () {
+    $repoPath = base_path();
+    shell_exec("cd $repoPath && php artisan permission:update 2>&1");
     \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+    return 'Permission updated and cache cleared successfully!';
 });
 
 Route::controller('SiteController')->group(function () {
