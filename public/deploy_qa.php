@@ -25,13 +25,25 @@ $output .= shell_exec("which php 2>&1") ?: "which php returned nothing\n";
 $output .= shell_exec("php -v 2>&1") ?: "php -v returned nothing\n";
 
 $output .= "\n=== Artisan Migrate ===\n";
-$output .= shell_exec("cd $repoPath && php artisan migrate --force 2>&1") ?: "Migrate returned nothing\n";
+try {
+    $output .= shell_exec("cd $repoPath && php artisan migrate --force 2>&1") ?: "Migrate returned nothing\n";
+} catch (\Throwable $e) {
+    $output .= "Migrate error: " . $e->getMessage() . "\n";
+}
 
 $output .= "\n=== Permission Update ===\n";
-$output .= shell_exec("cd $repoPath && php artisan permission:update 2>&1") ?: "Permission update returned nothing\n";
+try {
+    $output .= shell_exec("cd $repoPath && php artisan permission:update 2>&1") ?: "Permission update returned nothing\n";
+} catch (\Throwable $e) {
+    $output .= "Permission update error: " . $e->getMessage() . "\n";
+}
 
 $output .= "\n=== Optimize Clear ===\n";
-$output .= shell_exec("cd $repoPath && php artisan optimize:clear 2>&1") ?: "Optimize returned nothing\n";
+try {
+    $output .= shell_exec("cd $repoPath && php artisan optimize:clear 2>&1") ?: "Optimize returned nothing\n";
+} catch (\Throwable $e) {
+    $output .= "Optimize error: " . $e->getMessage() . "\n";
+}
 
 echo "<pre>$output</pre>";
 ?>
