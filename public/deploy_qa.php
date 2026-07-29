@@ -27,6 +27,9 @@ $output .= shell_exec("php -v 2>&1") ?: "php -v returned nothing\n";
 $output .= "\n=== Artisan Migrate ===\n";
 $output .= shell_exec("cd $repoPath && php artisan migrate --force 2>&1") ?: "Migrate returned nothing\n";
 
+$output .= "\n=== Permission Update ===\n";
+$output .= shell_exec("cd $repoPath && php artisan permission:update 2>&1") ?: "Permission update returned nothing\n";
+
 $output .= "\n=== Optimize Clear ===\n";
 $output .= shell_exec("cd $repoPath && php artisan optimize:clear 2>&1") ?: "Optimize returned nothing\n";
 
