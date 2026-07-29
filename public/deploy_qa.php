@@ -17,8 +17,8 @@ $branch = 'main'; // Change this if you're using a different branch
 
 // Execute deployment steps independently to capture full stdout/stderr
 $output = "";
-$output .= "=== Git Pull ===\n";
-$output .= shell_exec("cd $repoPath && git reset --hard && git pull origin $branch 2>&1") ?: "No output\n";
+$output .= "=== Git Fetch & Reset ===\n";
+$output .= shell_exec("cd $repoPath && git fetch origin $branch 2>&1 && git reset --hard origin/$branch 2>&1") ?: "No output\n";
 
 $output .= "\n=== PHP Path & Version ===\n";
 $output .= shell_exec("which php 2>&1") ?: "which php returned nothing\n";
