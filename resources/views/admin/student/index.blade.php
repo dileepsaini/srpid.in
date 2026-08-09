@@ -39,6 +39,18 @@
         </div>
         <div class="col-md-3">
             <div class="form-group">
+                <label for="">Select Student</label>
+                <select class="form-control all_filter" name="select_student" id="select_student" multiple>
+                    @if(isset($all_students))
+                        @foreach ($all_students as $st)
+                            <option value="{{ $st->student_name }}">{{ $st->student_name }}</option>
+                        @endforeach
+                    @endif
+                </select>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="form-group">
                 <label for="">Select Image Types</label>
                 <select class="form-control" name="select_image_types" id="select_image_types" multiple>
                     <option value="all" selected>All</option>
@@ -742,14 +754,17 @@ $(document).on('click', '#downloadImagesBtn', function () {
                 var select_school = $("[name=select_school]").val(); 
                 var select_class = $("[name=select_class]").val(); 
                 var select_status = $("[name=select_status]").val(); 
+                var select_student = $("[name=select_student]").val(); 
              
                 sessionStorage.setItem('student_filter_school', JSON.stringify(select_school || []));
                 sessionStorage.setItem('student_filter_class', JSON.stringify(select_class || []));
                 sessionStorage.setItem('student_filter_status', JSON.stringify(select_status || []));
+                sessionStorage.setItem('student_filter_student', JSON.stringify(select_student || []));
 
                 all_filter['select_school'] = select_school;
                 all_filter['select_class'] = select_class;
                 all_filter['select_status'] = select_status;
+                all_filter['select_student'] = select_student;
 
                 initOrderTable(all_filter);
                 loadStudentCards(1, all_filter); 
@@ -960,18 +975,27 @@ function loadStudentCards(page = 1, filters = null) {
 
             let scrollToId = updatedStudentId || sessionStorage.getItem('last_edited_student_id');
             if (scrollToId) {
-                let targetCard = $('#student-card-' + scrollToId);
+                let cardId = 'student-card-' + scrollToId;
+                let targetCard = $('#' + cardId);
                 if (targetCard.length) {
-                    setTimeout(function() {
-                        $('html, body').animate({
-                            scrollTop: targetCard.offset().top - 80
-                        }, 500);
-                        targetCard.find('.card').addClass('border-warning shadow-lg').css('transition', 'all 0.5s');
-                        setTimeout(function() {
-                            targetCard.find('.card').removeClass('border-warning shadow-lg');
-                        }, 3000);
-                        sessionStorage.removeItem('last_edited_student_id');
-                    }, 200);
+                    let scrollToCard = function() {
+                        let el = document.getElementById(cardId);
+                        if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            $(el).find('.card').addClass('border-warning shadow-lg').css('transition', 'all 0.5s');
+                            setTimeout(function() {
+                                $(el).find('.card').removeClass('border-warning shadow-lg');
+                            }, 3000);
+                        }
+                    };
+
+                    setTimeout(scrollToCard, 150);
+                    setTimeout(scrollToCard, 600);
+
+                    sessionStorage.removeItem('last_edited_student_id');
+                } else if (res.data.length >= 60 && currentPage <= 10) {
+                    // Card not on page 1: load next page automatically until found
+                    loadStudentCards(currentPage, all_filter);
                 }
             }
         },
@@ -1137,8 +1161,8 @@ $('#loadMoreBtn').on('click', function () {
             $('#studenDatatable').DataTable({
                 processing: true,
                 serverSide: true,
-                 pageLength: 50, // ðŸ‘ˆ Default 50 rows per page
-                lengthMenu: [[50, 100, 200, 300, 500], [50, 100, 200, 300, 500]], // ðŸ‘ˆ options in dropdown
+                 pageLength: 60, // Default 60 rows per page
+                lengthMenu: [[60, 100, 200, 300, 500], [60, 100, 200, 300, 500]], // options in dropdown
                 ajax: {
                     url: '{{ route('admin.student.index') }}',
                     data: function (d) {
@@ -1154,18 +1178,18 @@ $('#loadMoreBtn').on('click', function () {
                 drawCallback: function (settings) {
                     let scrollToId = updatedStudentId || sessionStorage.getItem('last_edited_student_id');
                     if (scrollToId) {
-                        let targetRow = $('#student-row-' + scrollToId);
+                        let rowId = 'student-row-' + scrollToId;
+                        let targetRow = $('#' + rowId);
                         if (targetRow.length) {
-                            setTimeout(function() {
-                                $('html, body').animate({
-                                    scrollTop: targetRow.offset().top - 120
-                                }, 500);
-                                targetRow.addClass('table-warning');
+                            let el = document.getElementById(rowId);
+                            if (el) {
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                $(el).addClass('table-warning');
                                 setTimeout(function() {
-                                    targetRow.removeClass('table-warning');
+                                    $(el).removeClass('table-warning');
                                 }, 3000);
-                                sessionStorage.removeItem('last_edited_student_id');
-                            }, 200);
+                            }
+                            sessionStorage.removeItem('last_edited_student_id');
                         }
                     }
                 }
@@ -1178,11 +1202,13 @@ $('#loadMoreBtn').on('click', function () {
         $('#select_school').select2();
         $('#select_class').select2();
         $('#select_status').select2();
+        $('#select_student').select2({ placeholder: "Choose Student" });
         $('#select_image_types').select2();
 
         let storedSchool = sessionStorage.getItem('student_filter_school');
         let storedClass = sessionStorage.getItem('student_filter_class');
         let storedStatus = sessionStorage.getItem('student_filter_status');
+        let storedStudent = sessionStorage.getItem('student_filter_student');
         
         if (storedSchool) {
             let val = JSON.parse(storedSchool);
@@ -1199,6 +1225,37 @@ $('#loadMoreBtn').on('click', function () {
             $("[name=select_status]").val(val).trigger('change');
             all_filter['select_status'] = val;
         }
+        if (storedStudent) {
+            let val = JSON.parse(storedStudent);
+            $("[name=select_student]").val(val).trigger('change');
+            all_filter['select_student'] = val;
+        }
+
+        $(document).on('change', '#select_school, #select_class', function() {
+            let school_id = $('#select_school').val();
+            let class_val = $('#select_class').val();
+            
+            $.ajax({
+                url: '{{ route('admin.student.index') }}',
+                data: {
+                    get_students: 1,
+                    school_id: school_id,
+                    class: class_val
+                },
+                success: function(res) {
+                    let studentSelect = $('#select_student');
+                    let currentVal = studentSelect.val() || [];
+                    studentSelect.empty();
+                    if (res.students && res.students.length > 0) {
+                        res.students.forEach(function(st) {
+                            let isSelected = currentVal.includes(st.student_name);
+                            studentSelect.append(new Option(st.student_name, st.student_name, isSelected, isSelected));
+                        });
+                    }
+                    studentSelect.trigger('change.select2');
+                }
+            });
+        });
 
         initOrderTable(all_filter);
         $(document).on('click', '.show_img', function(){

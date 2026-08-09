@@ -45,6 +45,35 @@ class EmployeController extends Controller
 
     // Queries for $distinctClasses and $all_school moved below AJAX block
 
+    if ($request->has('get_students')) {
+        $query = Student::where('deleted', 0);
+        if ($adminId != 1) {
+            $query->where('school_id', $adminId);
+        }
+        if ($request->school_id) {
+            $schools = is_array($request->school_id) ? $request->school_id : [$request->school_id];
+            $schools = array_filter($schools, fn($v) => $v !== '' && $v !== null);
+            if (!empty($schools)) {
+                $query->whereIn('school_id', $schools);
+            }
+        }
+        if ($request->class) {
+            $classes = is_array($request->class) ? $request->class : [$request->class];
+            $classes = array_filter($classes, fn($v) => $v !== '' && $v !== null);
+            if (!empty($classes)) {
+                $query->whereIn('class', $classes);
+            }
+        }
+        $studentsList = $query->select('id', 'student_name')
+            ->whereNotNull('student_name')
+            ->where('student_name', '!=', '')
+            ->distinct()
+            ->orderBy('student_name')
+            ->get();
+
+        return response()->json(['students' => $studentsList]);
+    }
+
     if ($request->ajax()) {
         $students = DB::table('tbl_student')
             ->leftJoin('admins', 'admins.id', '=', 'tbl_student.school_id')
@@ -84,6 +113,18 @@ class EmployeController extends Controller
             }
         }
 
+        $select_student = $request->filter['select_student'] ?? [];
+        if (!is_array($select_student)) $select_student = array_filter([$select_student]);
+        $select_student = array_filter($select_student, fn($value) => $value !== '' && $value !== null);
+        
+        $search_name = $request->filter['search_name'] ?? $request->input('search_name');
+        
+        if (!empty($select_student)) {
+            $students->whereIn('tbl_student.student_name', $select_student);
+        } elseif (!empty($search_name)) {
+            $students->where('tbl_student.student_name', 'LIKE', '%' . trim($search_name) . '%');
+        }
+
         if ($request->has('mobile')) {
             $page = $request->input('page', 1);
             $perPage = 60;
@@ -106,6 +147,9 @@ class EmployeController extends Controller
         }
 
         return datatables()->of($students)
+            ->filterColumn('student_name', function($query, $keyword) {
+                $query->where('tbl_student.student_name', 'LIKE', "%{$keyword}%");
+            })
             ->addColumn('action', function ($row) {
                 $actions = '';
                 if (permit('admin.student.edit')) {
@@ -137,15 +181,24 @@ class EmployeController extends Controller
             ->get();
     }
 
-        if (!empty($admins->name)) {
-             array_unshift($allowedFields, 'school_name');
-        }
+    $studentsQuery = Student::where('deleted', 0);
+    if ($adminId != 1) {
+        $studentsQuery->where('school_id', $adminId);
+    }
+    $all_students = $studentsQuery->select('id', 'student_name')
+        ->whereNotNull('student_name')
+        ->where('student_name', '!=', '')
+        ->distinct()
+        ->orderBy('student_name')
+        ->get();
 
-// optional: duplicates remove
-$allowedFields = array_unique($allowedFields);
-// DD($allowedFields);
+    if (!empty($admins->name)) {
+         array_unshift($allowedFields, 'school_name');
+    }
 
-    return view('admin.student.index', compact('pageTitle', 'allowedFields', 'all_school', 'distinctClasses'));
+    $allowedFields = array_unique($allowedFields);
+
+    return view('admin.student.index', compact('pageTitle', 'allowedFields', 'all_school', 'distinctClasses', 'all_students'));
 }
 
 
