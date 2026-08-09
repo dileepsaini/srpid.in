@@ -29,11 +29,22 @@
             @endpermit
         @endif
 
+        @php
+            $currentAdminId = auth()->guard('admin')->id();
+        @endphp
+
         @permit('admin.student.store')
-        <a href="{{ route('admin.student.create') }}" class="app-card">
-            <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Student">
-            <span>Add Student</span>
-        </a>
+            @if($currentAdminId == 1)
+                <a href="javascript:void(0)" class="app-card add_student_btn">
+                    <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Student">
+                    <span>Add Student</span>
+                </a>
+            @else
+                <a href="{{ route('admin.student.create') }}?school_id={{ $currentAdminId }}" class="app-card">
+                    <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Student">
+                    <span>Add Student</span>
+                </a>
+            @endif
         @endpermit
 
         @permit('admin.student.index')
@@ -47,6 +58,35 @@
             <i class="lab la-whatsapp" style="color: #25D366;"></i>
             <span>{{ \App\Models\Admin::find(1)->mobile ?? 'Contact' }}</span>
         </a>
+    </div>
+</div>
+
+<!-- Modal for Select School -->
+<div class="modal fade" id="SelectSchool" tabindex="-1" role="dialog" aria-labelledby="selectSchoolModalTitle" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="selectSchoolModalTitle">Select School</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Select School</label>
+                    <select class="form-control" name="select_school_1" id="select_school_1">
+                        <option value="">Choose School</option>
+                        @if(isset($all_school))
+                            @foreach ($all_school as $school)
+                                <option value="{{ $school->id }}">{{ $school->name }}</option>
+                            @endforeach
+                        @endif
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn--primary addNew">Submit</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -215,6 +255,29 @@
         // Move the bottom nav to the body to escape any CSS transforms from parent 
         // containers that break position: fixed on mobile browsers
         $('.app-bottom-nav').appendTo('body');
+
+        $('#SelectSchool').on('shown.bs.modal', function () {
+            if ($.fn.select2) {
+                $('#select_school_1').select2({
+                    dropdownParent: $('#SelectSchool'),
+                    placeholder: "Select School"
+                });
+            }
+        });
+
+        $(document).on('click', '.add_student_btn', function () {
+            $('#SelectSchool').modal('show');
+        });
+
+        $(document).on('click', '.addNew', function () {
+            var school = $('#select_school_1').val();
+            if(!school){
+                alert('Please select school');
+                return false;
+            } else {
+                window.location.href = "{{ route('admin.student.create') }}?school_id=" + encodeURIComponent(school);
+            }
+        });
     });
 </script>
 @endpush

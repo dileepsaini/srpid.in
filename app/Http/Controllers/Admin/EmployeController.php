@@ -86,7 +86,7 @@ class EmployeController extends Controller
 
         if ($request->has('mobile')) {
             $page = $request->input('page', 1);
-            $perPage = 15;
+            $perPage = 60;
 
             // Pagination
             $data = $students->skip(($page - 1) * $perPage)->take($perPage)->get();
@@ -678,7 +678,9 @@ public function ImgUpdate(Request $request)
 
         $student->save();
 
-        return redirect()->route('admin.student.index')->with('success', 'Student saved successfully!');
+        return redirect()->route('admin.student.index', ['updated_id' => $student->id])
+            ->with('success', 'Student saved successfully!')
+            ->with('updated_id', $student->id);
     }
 
     protected function saveEmploye($request, $employe, $id)

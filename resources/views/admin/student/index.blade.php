@@ -818,6 +818,16 @@ $(document).on('click', '#downloadImagesBtn', function () {
             });
 
      
+const updatedStudentId = "{{ session('updated_id') ?? request('updated_id') ?? '' }}";
+
+$(document).on('click', 'a[href*="/student/edit/"]', function() {
+    let href = $(this).attr('href');
+    let matches = href.match(/\/edit\/(\d+)/);
+    if (matches && matches[1]) {
+        sessionStorage.setItem('last_edited_student_id', matches[1]);
+    }
+});
+
 let currentPage = 1;
 let loading = false;
 
@@ -918,7 +928,7 @@ function loadStudentCards(page = 1, filters = null) {
                 });
 
                 container.append(`
-                    <div class="col-12 mb-3">
+                    <div class="col-12 mb-3 student-card-item" id="student-card-${student.id}" data-id="${student.id}">
                         <div class="card shadow-sm rounded border">
                             <div class="card-header bg-danger text-white text-center py-2">
                                 <div class="d-flex justify-content-around align-items-center">
@@ -942,10 +952,27 @@ function loadStudentCards(page = 1, filters = null) {
 
             currentPage++;
 
-            if (res.data.length < 15) {
+            if (res.data.length < 60) {
                 $('#loadMoreBtn').hide(); // hide when no more records
             } else {
                 $('#loadMoreBtn').show();
+            }
+
+            let scrollToId = updatedStudentId || sessionStorage.getItem('last_edited_student_id');
+            if (scrollToId) {
+                let targetCard = $('#student-card-' + scrollToId);
+                if (targetCard.length) {
+                    setTimeout(function() {
+                        $('html, body').animate({
+                            scrollTop: targetCard.offset().top - 80
+                        }, 500);
+                        targetCard.find('.card').addClass('border-warning shadow-lg').css('transition', 'all 0.5s');
+                        setTimeout(function() {
+                            targetCard.find('.card').removeClass('border-warning shadow-lg');
+                        }, 3000);
+                        sessionStorage.removeItem('last_edited_student_id');
+                    }, 200);
+                }
             }
         },
         complete: function() {
@@ -1120,7 +1147,28 @@ $('#loadMoreBtn').on('click', function () {
                         }
                     }
                 },
-                columns: columns
+                columns: columns,
+                createdRow: function (row, data, dataIndex) {
+                    $(row).attr('id', 'student-row-' + data.id);
+                },
+                drawCallback: function (settings) {
+                    let scrollToId = updatedStudentId || sessionStorage.getItem('last_edited_student_id');
+                    if (scrollToId) {
+                        let targetRow = $('#student-row-' + scrollToId);
+                        if (targetRow.length) {
+                            setTimeout(function() {
+                                $('html, body').animate({
+                                    scrollTop: targetRow.offset().top - 120
+                                }, 500);
+                                targetRow.addClass('table-warning');
+                                setTimeout(function() {
+                                    targetRow.removeClass('table-warning');
+                                }, 3000);
+                                sessionStorage.removeItem('last_edited_student_id');
+                            }, 200);
+                        }
+                    }
+                }
             });
         }
 

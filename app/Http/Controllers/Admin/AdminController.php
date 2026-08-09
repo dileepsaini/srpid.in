@@ -42,10 +42,10 @@ class AdminController extends Controller
 
         $widget['student_count']        = $student_count;
         $widget['school_count']        = $school_count;
-     
-        //top 5 best sales products
 
-        return view('admin.dashboard', compact('pageTitle', 'widget'));
+        $all_school = Admin::where('status', 1)->where('id', '!=', 1)->get();
+
+        return view('admin.dashboard', compact('pageTitle', 'widget', 'all_school'));
     }
 
 
