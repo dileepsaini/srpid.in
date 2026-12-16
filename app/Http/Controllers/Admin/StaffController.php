@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Rules\FileTypeValidate;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class StaffController extends Controller
 {
@@ -163,6 +164,62 @@ class StaffController extends Controller
         
         $tempFile = tempnam(sys_get_temp_dir(), 'excel');
         $writer->save($tempFile);
+
+        return response()->download($tempFile, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function studentCountExcel()
+    {
+        abort_unless(auth()->guard('admin')->id() == 1 && permit('admin.school.index'), 403);
+
+        $schools = Admin::query()
+            ->where('admins.id', '!=', 1)
+            ->leftJoin('tbl_student', function ($join) {
+                $join->on('tbl_student.school_id', '=', 'admins.id')
+                    ->where('tbl_student.deleted', '=', 0);
+            })
+            ->where('admins.status', 1)
+            ->groupBy('admins.id', 'admins.name')
+            ->orderBy('admins.name')
+            ->get([
+                'admins.id',
+                'admins.name',
+                DB::raw('COUNT(tbl_student.id) as total_students'),
+                DB::raw("SUM(CASE WHEN tbl_student.profile IS NOT NULL AND tbl_student.profile <> '' THEN 1 ELSE 0 END) as completed_photos"),
+                DB::raw("SUM(CASE WHEN tbl_student.id IS NOT NULL AND (tbl_student.profile IS NULL OR tbl_student.profile = '') THEN 1 ELSE 0 END) as incomplete_photos"),
+            ]);
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray(['Sr. No.', 'School Name', 'Total Students', 'Completed Photos', 'Incomplete Photos'], null, 'A1');
+
+        $rows = [];
+        $totals = ['students' => 0, 'completed' => 0, 'incomplete' => 0];
+        foreach ($schools as $index => $school) {
+            $total = (int) $school->total_students;
+            $completed = (int) $school->completed_photos;
+            $incomplete = (int) $school->incomplete_photos;
+            $rows[] = [$index + 1, $school->name, $total, $completed, $incomplete];
+            $totals['students'] += $total;
+            $totals['completed'] += $completed;
+            $totals['incomplete'] += $incomplete;
+        }
+
+        if ($rows) {
+            $sheet->fromArray($rows, null, 'A2');
+        }
+        $footerRow = count($rows) + 2;
+        $sheet->fromArray(['TOTAL', '', $totals['students'], $totals['completed'], $totals['incomplete']], null, 'A' . $footerRow);
+        $sheet->getStyle('A' . $footerRow . ':E' . $footerRow)->getFont()->setBold(true);
+        foreach (range('A', 'E') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        $fileName = 'School_Student_Photo_Counts_' . now()->format('Ymd_His') . '.xlsx';
+        $tempFile = tempnam(sys_get_temp_dir(), 'school-counts');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($tempFile);
 
         return response()->download($tempFile, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

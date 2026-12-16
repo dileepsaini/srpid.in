@@ -221,6 +221,11 @@
 <a href="{{ route('admin.school.excel') }}" class="btn btn-sm btn-outline--success">
     <i class="las la-file-excel"></i>@lang('Excel Export')
 </a>
+@permit('admin.school.index')
+<a href="{{ route('admin.school.studentCountExcel') }}" class="btn btn-sm btn-outline--success">
+    <i class="las la-file-excel"></i>@lang('Student Photo Counts')
+</a>
+@endpermit
 @endif
 @permit('admin.school.add')
 <!-- Modal Trigger Button -->

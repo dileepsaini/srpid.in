@@ -52,6 +52,7 @@ Route::middleware(['admin', 'admin.permission'])->group(function () {
     Route::controller('StaffController')->prefix('school')->name('school.')->group(function () {
         Route::get('all', 'index')->name('index');
         Route::get('excel', 'schoolExcel')->name('excel');
+        Route::get('student-count-excel', 'studentCountExcel')->name('studentCountExcel');
         Route::post('save/{id?}', 'save')->name('save');
         Route::post('switch-status/{id}', 'status')->name('status');
         Route::get('login/{id}', 'login')->name('login');
