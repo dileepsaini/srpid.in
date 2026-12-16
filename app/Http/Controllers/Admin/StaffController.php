@@ -225,4 +225,35 @@ class StaffController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
     }
+
+    public function studentCountReport()
+    {
+        abort_unless(auth()->guard('admin')->id() == 1 && permit('admin.school.index'), 403);
+
+        $schools = Admin::query()
+            ->where('admins.id', '!=', 1)
+            ->leftJoin('tbl_student', function ($join) {
+                $join->on('tbl_student.school_id', '=', 'admins.id')
+                    ->where('tbl_student.deleted', '=', 0);
+            })
+            ->where('admins.status', 1)
+            ->groupBy('admins.id', 'admins.name')
+            ->orderBy('admins.name')
+            ->get([
+                'admins.id',
+                'admins.name',
+                DB::raw('COUNT(tbl_student.id) as total_students'),
+                DB::raw("SUM(CASE WHEN tbl_student.profile IS NOT NULL AND tbl_student.profile <> '' THEN 1 ELSE 0 END) as completed_photos"),
+                DB::raw("SUM(CASE WHEN tbl_student.id IS NOT NULL AND (tbl_student.profile IS NULL OR tbl_student.profile = '') THEN 1 ELSE 0 END) as incomplete_photos"),
+            ]);
+
+        return response()->json([
+            'schools' => $schools,
+            'totals' => [
+                'students' => (int) $schools->sum('total_students'),
+                'completed' => (int) $schools->sum('completed_photos'),
+                'incomplete' => (int) $schools->sum('incomplete_photos'),
+            ],
+        ]);
+    }
 }

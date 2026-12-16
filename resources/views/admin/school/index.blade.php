@@ -222,9 +222,9 @@
     <i class="las la-file-excel"></i>@lang('Excel Export')
 </a>
 @permit('admin.school.index')
-<a href="{{ route('admin.school.studentCountExcel') }}" class="btn btn-sm btn-outline--success">
-    <i class="las la-file-excel"></i>@lang('Student Photo Counts')
-</a>
+<button type="button" id="studentReportExportBtn" class="btn btn-sm btn-outline--success">
+    <i class="las la-file-excel"></i>@lang('Student Report Export')
+</button>
 @endpermit
 @endif
 @permit('admin.school.add')
@@ -234,6 +234,68 @@
 </button>
 @endpermit
 @endpush
+
+@push('script')
+<script>
+    $(function () {
+        $('#studentReportExportBtn').on('click', function () {
+            const button = $(this);
+            button.prop('disabled', true);
+            $.get('{{ route('admin.school.studentCountReport') }}')
+                .done(function (report) {
+                    const tbody = $('#studentReportTable tbody').empty();
+                    (report.schools || []).forEach(function (school, index) {
+                        $('<tr>').append(
+                            $('<td>').text(index + 1),
+                            $('<td>').text(school.name || ''),
+                            $('<td>').text(school.total_students || 0),
+                            $('<td>').text(school.completed_photos || 0),
+                            $('<td>').text(school.incomplete_photos || 0)
+                        ).appendTo(tbody);
+                    });
+                    $('#reportTotalStudents').text(report.totals.students || 0);
+                    $('#reportCompletedPhotos').text(report.totals.completed || 0);
+                    $('#reportIncompletePhotos').text(report.totals.incomplete || 0);
+                    $('#studentReportModal').modal('show');
+                })
+                .fail(function () {
+                    alert('Student report load nahi ho payi. Please try again.');
+                })
+                .always(function () {
+                    button.prop('disabled', false);
+                });
+        });
+    });
+</script>
+@endpush
+
+@if(auth()->guard('admin')->id() == 1)
+@permit('admin.school.index')
+<div class="modal fade" id="studentReportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Student Photo Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="studentReportTable">
+                        <thead><tr><th>Sr. No.</th><th>School Name</th><th>Total Students</th><th>Completed Photos</th><th>Incomplete Photos</th></tr></thead>
+                        <tbody></tbody>
+                        <tfoot><tr class="fw-bold"><th colspan="2">TOTAL</th><th id="reportTotalStudents">0</th><th id="reportCompletedPhotos">0</th><th id="reportIncompletePhotos">0</th></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="{{ route('admin.school.studentCountExcel') }}" class="btn btn-success"><i class="las la-file-excel"></i> Download Excel</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endpermit
+@endif
 
 @push('script-lib')
 <script src="{{ asset('assets/admin/js/cu-modal.js') }}"></script>

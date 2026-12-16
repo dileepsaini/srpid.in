@@ -53,6 +53,7 @@ Route::middleware(['admin', 'admin.permission'])->group(function () {
         Route::get('all', 'index')->name('index');
         Route::get('excel', 'schoolExcel')->name('excel');
         Route::get('student-count-excel', 'studentCountExcel')->name('studentCountExcel');
+        Route::get('student-count-report', 'studentCountReport')->name('studentCountReport');
         Route::post('save/{id?}', 'save')->name('save');
         Route::post('switch-status/{id}', 'status')->name('status');
         Route::get('login/{id}', 'login')->name('login');
