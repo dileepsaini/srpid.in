@@ -1,5 +1,11 @@
 @extends('admin.layouts.app')
 @section('panel')
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h4 class="mb-0 me-2">Student List</h4>
+        <span class="badge bg-primary">Total: {{ number_format($studentCounts['total'] ?? 0) }}</span>
+        <span class="badge bg-success">Completed: {{ number_format($studentCounts['completed'] ?? 0) }}</span>
+        <span class="badge bg-warning text-dark">Incomplete: {{ number_format($studentCounts['incomplete'] ?? 0) }}</span>
+    </div>
     <div class="row">
         <div class="col-md-3">
             <div class="form-group">

@@ -184,6 +184,18 @@ class EmployeController extends Controller
             ->get();
     }
 
+    $studentCountsQuery = Student::where('deleted', 0);
+    if ($adminId != 1) {
+        $studentCountsQuery->where('school_id', $adminId);
+    }
+    $studentCounts = [
+        'total' => (clone $studentCountsQuery)->count(),
+        'completed' => (clone $studentCountsQuery)->whereNotNull('profile')->where('profile', '!=', '')->count(),
+        'incomplete' => (clone $studentCountsQuery)->where(function ($query) {
+            $query->whereNull('profile')->orWhere('profile', '=', '');
+        })->count(),
+    ];
+
     $studentsQuery = Student::where('deleted', 0);
     if ($adminId != 1) {
         $studentsQuery->where('school_id', $adminId);
@@ -201,7 +213,7 @@ class EmployeController extends Controller
 
     $allowedFields = array_unique($allowedFields);
 
-    return view('admin.student.index', compact('pageTitle', 'allowedFields', 'all_school', 'distinctClasses', 'all_students'));
+    return view('admin.student.index', compact('pageTitle', 'allowedFields', 'all_school', 'distinctClasses', 'all_students', 'studentCounts'));
 }
 
 
