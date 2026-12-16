@@ -64,6 +64,7 @@
             </div>
         </div>
         <div class="col-md-12 text-end mb-3"> 
+            <span class="badge bg-info text-dark me-2" id="filteredStudentCount">Total Students: —</span>
             <button type="button" class="btn btn-primary filder_submit">Search</button>
             @if(auth()->guard('admin')->id() == 1 && auth()->guard('admin')->user()->role_id != 2)
             @permit('admin.student.downloadImages')
@@ -1169,6 +1170,10 @@ $('#loadMoreBtn').on('click', function () {
                         if (all_filter) {
                             d.filter = all_filter;
                         }
+                    },
+                    dataSrc: function (json) {
+                        $('#filteredStudentCount').text('Total Students: ' + (json.filteredStudentCount ?? 0));
+                        return json.data;
                     }
                 },
                 columns: columns,

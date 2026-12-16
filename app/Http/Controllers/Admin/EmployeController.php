@@ -146,6 +146,8 @@ class EmployeController extends Controller
             return response()->json(['data' => $data]);
         }
 
+        $filteredStudentCount = (clone $students)->count('tbl_student.id');
+
         return datatables()->of($students)
             ->filterColumn('student_name', function($query, $keyword) {
                 $query->where('tbl_student.student_name', 'LIKE', "%{$keyword}%");
@@ -161,6 +163,7 @@ class EmployeController extends Controller
                 return $actions;
             })
             ->rawColumns(['action'])
+            ->with('filteredStudentCount', $filteredStudentCount)
             ->make(true);
     }
     if ($adminId != 1) {
