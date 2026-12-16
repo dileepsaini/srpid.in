@@ -18,6 +18,7 @@
             <a href="{{ route('admin.school.index') }}" class="app-card">
                 <img src="{{ asset('assets/icon/List-School.webp') }}" alt="School List">
                 <span>School List</span>
+                <span class="school-count">{{ $widget['school_count'] ?? 0 }} Schools</span>
             </a>
             @endpermit
 
@@ -51,6 +52,7 @@
         <a href="{{ route('admin.student.index') }}" class="app-card">
             <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="List Students">
             <span>List Students</span>
+            <span class="school-count">{{ number_format($widget['student_count'] ?? 0) }} Students</span>
         </a>
         @endpermit
 
@@ -213,6 +215,13 @@
         font-size: 16px;
         font-weight: 500;
         color: #555;
+    }
+
+    .app-card .school-count {
+        margin-top: 6px;
+        color: #2874f0;
+        font-size: 14px;
+        font-weight: 700;
     }
 
     .app-bottom-nav {
