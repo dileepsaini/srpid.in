@@ -493,6 +493,9 @@ class EmployeController extends Controller
     {
         $adminId     = auth()->guard('admin')->id();
         $get_student = Admin::find($adminId);
+        $schoolsById = Admin::whereIn('id', $data->pluck('school_id')->unique())
+            ->get(['id', 'code', 'name'])
+            ->keyBy('id');
 
         $allowedFields = array_filter(explode(',', $get_student->fields ?? ''));
 
@@ -532,7 +535,8 @@ class EmployeController extends Controller
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        $headerRow = [];
+        // Keep school identity together in the export: school name follows school code.
+        $headerRow = ['School Code', 'School Name'];
         foreach ($allowedFields as $field) {
             $headerRow[] = $fieldLabels[$field] ?? ucfirst(str_replace('_', ' ', $field));
         }
@@ -541,7 +545,8 @@ class EmployeController extends Controller
 
         $rowData = [];
         foreach ($data as $employe) {
-            $row = [];
+            $school = $schoolsById->get($employe->school_id);
+            $row = [$school->code ?? '', $school->name ?? ''];
             foreach ($allowedFields as $field) {
                 $val = $employe->$field ?? '';
                 if (in_array($field, ['studen_signature', 'employe_signature']) && $val) {
