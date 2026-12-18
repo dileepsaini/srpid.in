@@ -1072,6 +1072,9 @@ $('#loadMoreBtn').on('click', function () {
     $(document).on('change', '#selectAll', function () {
         $('.student-checkbox').prop('checked', $(this).is(':checked'));
     });
+    $(document).on('draw.dt', '#studenDatatable', function () {
+        $('#selectAll').prop('checked', false);
+    });
     $(document).on('click', '#deleteSelected', function () {
         const selected = $('.student-checkbox:checked').map(function () {
             return $(this).val();
@@ -1086,6 +1089,7 @@ $('#loadMoreBtn').on('click', function () {
             return;
         }
 
+        const deleteButton = $(this).prop('disabled', true);
         $.ajax({
             url: '{{ route('admin.student.bulkDelete') }}',
             type: 'POST',
@@ -1095,10 +1099,17 @@ $('#loadMoreBtn').on('click', function () {
             },
             success: function (res) {
                 $('#studenDatatable').DataTable().ajax.reload();
+                $('#selectAll').prop('checked', false);
                 alert(res.message || 'Deleted successfully');
             },
-            error: function () {
-                alert('Something went wrong!');
+            error: function (xhr) {
+                const message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Something went wrong!';
+                alert(message);
+            },
+            complete: function () {
+                deleteButton.prop('disabled', false);
             }
         });
     });

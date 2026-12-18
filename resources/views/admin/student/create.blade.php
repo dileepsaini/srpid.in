@@ -15,6 +15,8 @@
                 <form action="{{ route('admin.student.store') }}" method="POST" enctype="multipart/form-data" id="myform">
                     @csrf
 
+                    <input type="hidden" name="_submission_token" value="{{ old('_submission_token', bin2hex(random_bytes(32))) }}">
+
                     <input type="hidden" name="cropped_profile" id="cropped_profile">
                     <input type="hidden" name="school_id" id="school_id" value="{{ $school_id }}">
 
@@ -57,7 +59,7 @@
 
 
                         <div class="col-12 mt-3">
-                            <button type="submit" id="" class="btn btn-primary">Submit</button>
+                            <button type="submit" id="save_btn" class="btn btn-primary">Submit</button>
                         </div>
                     </div>
                 </form>
@@ -150,12 +152,12 @@ document.getElementById('cropImageBtn').addEventListener('click', function () {
     <script>
 
 
-    $(document).on('click', '#save_btn', function(){
-                    const submitBtn = document.getElementById('save_btn');
-                        $('#myform').submit();
-                    submitBtn.disabled = true;
-                    submitBtn.textContent = 'Submitting...'; // optional
-        })
+    document.getElementById('myform').addEventListener('submit', function () {
+        const submitBtn = document.getElementById('save_btn');
+        if (submitBtn.disabled) return;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+    });
 
         const studentCanvas = document.getElementById('student-signature-pad');
     const employeCanvas = document.getElementById('employe-signature-pad');

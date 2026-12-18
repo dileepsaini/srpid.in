@@ -244,18 +244,8 @@
             $.get('{{ route('admin.school.studentCountReport') }}')
                 .done(function (report) {
                     const tbody = $('#studentReportTable tbody').empty();
-                    (report.schools || []).forEach(function (school, index) {
-                        $('<tr>').append(
-                            $('<td>').text(index + 1),
-                            $('<td>').text(school.name || ''),
-                            $('<td>').text(school.total_students || 0),
-                            $('<td>').text(school.completed_photos || 0),
-                            $('<td>').text(school.incomplete_photos || 0)
-                        ).appendTo(tbody);
-                    });
-                    $('#reportTotalStudents').text(report.totals.students || 0);
-                    $('#reportCompletedPhotos').text(report.totals.completed || 0);
-                    $('#reportIncompletePhotos').text(report.totals.incomplete || 0);
+                    window.studentCountReportSchools = report.schools || [];
+                    renderStudentCountReport();
                     $('#studentReportModal').modal('show');
                 })
                 .fail(function () {
@@ -264,6 +254,55 @@
                 .always(function () {
                     button.prop('disabled', false);
                 });
+        });
+
+        function renderStudentCountReport() {
+                    const filter = $('#studentReportFilter').val() || 'all';
+                    const selectedSchool = $('#studentReportSchool').val() || '';
+                    let schools = window.studentCountReportSchools || [];
+                    if (selectedSchool) {
+                        schools = schools.filter(function (school) { return String(school.id) === selectedSchool; });
+                    }
+                    if (filter === 'total') {
+                        schools = schools.filter(function (school) { return Number(school.total_students) > 0; });
+                    } else if (filter === 'completed') {
+                        schools = schools.filter(function (school) { return Number(school.completed_photos) > 0; });
+                    } else if (filter === 'incomplete') {
+                        schools = schools.filter(function (school) { return Number(school.incomplete_photos) > 0; });
+                    }
+
+                    const tbody = $('#studentReportTable tbody').empty();
+                    const totals = { students: 0, completed: 0, incomplete: 0 };
+                    schools.forEach(function (school, index) {
+                        const totalStudents = Number(school.total_students) || 0;
+                        const completed = Number(school.completed_photos) || 0;
+                        const incomplete = Number(school.incomplete_photos) || 0;
+                        $('<tr>').append(
+                            $('<td>').text(index + 1),
+                            $('<td>').text(school.name || ''),
+                            $('<td>').text(totalStudents),
+                            $('<td>').text(completed),
+                            $('<td>').text(incomplete)
+                        ).appendTo(tbody);
+                        totals.students += totalStudents;
+                        totals.completed += completed;
+                        totals.incomplete += incomplete;
+                    });
+                    $('#reportTotalStudents').text(totals.students);
+                    $('#reportCompletedPhotos').text(totals.completed);
+                    $('#reportIncompletePhotos').text(totals.incomplete);
+        }
+
+        $('#studentReportApplyFilter').on('click', renderStudentCountReport);
+        $('#studentReportFilter, #studentReportSchool').on('change', renderStudentCountReport);
+
+        $('#studentReportModal').on('show.bs.modal', function () {
+            const schoolSelect = $('#studentReportSchool');
+            if (schoolSelect.children().length === 1) {
+                (window.studentCountReportSchools || []).forEach(function (school) {
+                    $('<option>').val(school.id).text(school.name).appendTo(schoolSelect);
+                });
+            }
         });
     });
 </script>
@@ -279,6 +318,26 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-4">
+                        <label for="studentReportSchool" class="form-label">School</label>
+                        <select id="studentReportSchool" class="form-control">
+                            <option value="">All Schools</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="studentReportFilter" class="form-label">Filter</label>
+                        <select id="studentReportFilter" class="form-control">
+                            <option value="all">All Students</option>
+                            <option value="total">Total Student</option>
+                            <option value="completed">Complete</option>
+                            <option value="incomplete">Uncomplete</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="studentReportApplyFilter" class="btn btn-primary">Filter</button>
+                    </div>
+                </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped" id="studentReportTable">
                         <thead><tr><th>Sr. No.</th><th>School Name</th><th>Total Students</th><th>Completed Photos</th><th>Incomplete Photos</th></tr></thead>

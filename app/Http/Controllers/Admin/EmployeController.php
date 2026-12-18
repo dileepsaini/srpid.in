@@ -316,13 +316,27 @@ class EmployeController extends Controller
 
     public function bulkDelete(Request $request)
     {
-        $ids = $request->input('ids', []);
-        if (!empty($ids)) {
-            Student::whereIn('id', $ids)->update(['deleted' => 1]);
-            return response()->json(['message' => 'Selected students deleted successfully.']);
+        abort_unless(permit('admin.student.bulkDelete'), 403);
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+
+        $adminId = auth()->guard('admin')->id();
+        $query = Student::whereIn('id', $validated['ids'])->where('deleted', 0);
+        if ($adminId != 1) {
+            $query->where('school_id', $adminId);
         }
 
-        return response()->json(['message' => 'No students selected.'], 400);
+        $deletedCount = $query->update(['deleted' => 1]);
+
+        return response()->json([
+            'message' => $deletedCount
+                ? $deletedCount . ' student(s) deleted successfully.'
+                : 'No active students found in your school for the selected IDs.',
+            'deleted_count' => $deletedCount,
+        ]);
     }
 
 
@@ -625,6 +639,7 @@ public function ImgUpdate(Request $request)
 
         // Get allowed fields (only those will be saved)
         $admin         = Admin::find($adminId);
+        abort_unless($admin, 403);
         $allowedFields = array_filter(explode(',', $admin->fields ?? ''));
 
         // All possible fields
@@ -653,14 +668,37 @@ public function ImgUpdate(Request $request)
             }
         }
 
-        // $request->validate($rules);
+        if (!$id) {
+            $rules['school_id'] = ['required', 'integer', function ($attribute, $value, $fail) use ($adminId) {
+                if ($adminId != 1 && (int) $value !== (int) $adminId) {
+                    $fail('You can only add students to your own school.');
+                }
+                if (!Admin::whereKey($value)->exists()) {
+                    $fail('The selected school does not exist.');
+                }
+            }];
+
+            // Browsers resend the same token when the user double-clicks or retries a POST.
+            $rules['_submission_token'] = ['required', 'string', 'size:64'];
+        }
+
+        $validated = $request->validate($rules);
+
+        if (!$id) {
+            $token = $validated['_submission_token'];
+            $cacheKey = 'student-create:' . $adminId . ':' . $token;
+            if (\Illuminate\Support\Facades\Cache::add($cacheKey, true, now()->addMinutes(10)) === false) {
+                return redirect()->route('admin.student.index')
+                    ->with('info', 'This student form was already submitted. Duplicate record was not added.');
+            }
+        }
 
         // Insert or update
         $student = $id ? Student::findOrFail($id) : new Student();
         if($id){
             $schoolId = $student->school_id;
         }else{
-              $schoolId = $request->school_id;
+              $schoolId = $validated['school_id'];
         }
 
          $student->school_id = $schoolId;
@@ -749,7 +787,12 @@ public function ImgUpdate(Request $request)
             }
         }
 
-        $student->save();
+        if (!$student->save()) {
+            if (!$id && isset($cacheKey)) {
+                \Illuminate\Support\Facades\Cache::forget($cacheKey);
+            }
+            return back()->withInput()->with('error', 'Student could not be saved. Please try again.');
+        }
 
         return redirect()->route('admin.student.index', ['updated_id' => $student->id])
             ->with('success', 'Student saved successfully!')
@@ -801,18 +844,33 @@ public function ImgUpdate(Request $request)
         }
     }
 
-    $existingMobiles = Student::pluck('mobile')->filter()->toArray();
-    $existingEmails  = Student::pluck('email_id')->filter()->toArray();
+    $schoolId = (int) $request->input('school_id');
+    $adminId = auth()->guard('admin')->id();
+    abort_unless($schoolId && ($adminId == 1 || $schoolId === (int) $adminId), 403);
+
+    $existingMobiles = Student::where('school_id', $schoolId)->where('deleted', 0)->pluck('mobile')->filter()->map(fn ($value) => trim((string) $value))->all();
+    $existingEmails  = Student::where('school_id', $schoolId)->where('deleted', 0)->pluck('email_id')->filter()->map(fn ($value) => strtolower(trim((string) $value)))->all();
+    $seenMobiles = [];
+    $seenEmails = [];
 
     $importedData = [];
 
     foreach ($sheetData as $row) {
-        $data = ['school_id' => $request->input('school_id')];
+        $data = ['school_id' => $schoolId];
         foreach ($columnIndexMap as $fieldName => $index) {
             $data[$fieldName] = $row[$index] ?? null;
         }
 
+        $mobile = trim((string) ($data['mobile'] ?? ''));
+        $email = strtolower(trim((string) ($data['email_id'] ?? '')));
+        if (($mobile !== '' && (in_array($mobile, $existingMobiles, true) || isset($seenMobiles[$mobile])))
+            || ($email !== '' && (in_array($email, $existingEmails, true) || isset($seenEmails[$email])))) {
+            continue;
+        }
+
         Student::create($data);
+        if ($mobile !== '') $seenMobiles[$mobile] = true;
+        if ($email !== '') $seenEmails[$email] = true;
         $importedData[] = $data;
     }
 
