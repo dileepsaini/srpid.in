@@ -650,34 +650,9 @@ public function ImgUpdate(Request $request)
             'designation', 'husband_name', 'emp_id', 'emp_name', 'blank_1', 'blank_2',
         ];
 
-        // Validate only required fields
+        // Keep field values optional, as they were before the added validation.
         $rules = [];
-        foreach ($allFields as $field) {
-            if (in_array($field, $allowedFields)) {
-                if (in_array($field, ['profile', 'father_image', 'mother_image', 'guardian_image'])) {
-                    $rules[$field] = 'nullable|image|mimes:jpeg,png,jpg';
-                } elseif (in_array($field, ['email_id'])) {
-                    $rules[$field] = 'nullable|email';
-                } elseif (in_array($field, ['dob'])) {
-                    $rules[$field] = 'nullable|date';
-                } elseif (in_array($field, ['studen_signature', 'employe_signature'])) {
-                    $rules[$field] = 'nullable|string';
-                } else {
-                    $rules[$field] = 'required|string';
-                }
-            }
-        }
-
         if (!$id) {
-            $rules['school_id'] = ['required', 'integer', function ($attribute, $value, $fail) use ($adminId) {
-                if ($adminId != 1 && (int) $value !== (int) $adminId) {
-                    $fail('You can only add students to your own school.');
-                }
-                if (!Admin::whereKey($value)->exists()) {
-                    $fail('The selected school does not exist.');
-                }
-            }];
-
             // Browsers resend the same token when the user double-clicks or retries a POST.
             $rules['_submission_token'] = ['required', 'string', 'size:64'];
         }
@@ -698,7 +673,7 @@ public function ImgUpdate(Request $request)
         if($id){
             $schoolId = $student->school_id;
         }else{
-              $schoolId = $validated['school_id'];
+              $schoolId = $request->school_id;
         }
 
          $student->school_id = $schoolId;

@@ -757,25 +757,31 @@ $(document).on('click', '#downloadImagesBtn', function () {
     ];
         const allowedFields = @json($allowedFields);
         const all_filter = {};
-            $(document).on('click', '.filder_submit', function () {
-                var select_school = $("[name=select_school]").val(); 
-                var select_class = $("[name=select_class]").val(); 
-                var select_status = $("[name=select_status]").val(); 
-                var select_student = $("[name=select_student]").val(); 
-             
-                sessionStorage.setItem('student_filter_school', JSON.stringify(select_school || []));
-                sessionStorage.setItem('student_filter_class', JSON.stringify(select_class || []));
-                sessionStorage.setItem('student_filter_status', JSON.stringify(select_status || []));
-                sessionStorage.setItem('student_filter_student', JSON.stringify(select_student || []));
+        let restoringStudentFilters = true;
+        function applyStudentFilters() {
+            const select_school = $('#select_school').val() || [];
+            const select_class = $('#select_class').val() || [];
+            const select_status = $('#select_status').val() || [];
+            const select_student = $('#select_student').val() || [];
 
-                all_filter['select_school'] = select_school;
-                all_filter['select_class'] = select_class;
-                all_filter['select_status'] = select_status;
-                all_filter['select_student'] = select_student;
+            sessionStorage.setItem('student_filter_school', JSON.stringify(select_school));
+            sessionStorage.setItem('student_filter_class', JSON.stringify(select_class));
+            sessionStorage.setItem('student_filter_status', JSON.stringify(select_status));
+            sessionStorage.setItem('student_filter_student', JSON.stringify(select_student));
 
-                initOrderTable(all_filter);
-                loadStudentCards(1, all_filter); 
-            });
+            all_filter.select_school = select_school;
+            all_filter.select_class = select_class;
+            all_filter.select_status = select_status;
+            all_filter.select_student = select_student;
+
+            initOrderTable(all_filter);
+            loadStudentCards(1, all_filter);
+        }
+
+        $(document).on('click', '.filder_submit', applyStudentFilters);
+        $(document).on('change', '#select_school, #select_class, #select_status, #select_student', function () {
+            if (!restoringStudentFilters) applyStudentFilters();
+        });
 
          $(document).on('click', '.dowanload', function () {
     const schoolId = $('#select_school').val();
@@ -1254,6 +1260,7 @@ $('#loadMoreBtn').on('click', function () {
         }
 
         $(document).on('change', '#select_school, #select_class', function() {
+            if (restoringStudentFilters) return;
             let school_id = $('#select_school').val();
             let class_val = $('#select_class').val();
             
@@ -1275,10 +1282,12 @@ $('#loadMoreBtn').on('click', function () {
                         });
                     }
                     studentSelect.trigger('change.select2');
+                    applyStudentFilters();
                 }
             });
         });
 
+        restoringStudentFilters = false;
         initOrderTable(all_filter);
         $(document).on('click', '.show_img', function(){
             var src = $(this).attr('src');

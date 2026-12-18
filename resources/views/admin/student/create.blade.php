@@ -150,15 +150,6 @@ document.getElementById('cropImageBtn').addEventListener('click', function () {
 </script>
 
     <script>
-
-
-    document.getElementById('myform').addEventListener('submit', function () {
-        const submitBtn = document.getElementById('save_btn');
-        if (submitBtn.disabled) return;
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Submitting...';
-    });
-
         const studentCanvas = document.getElementById('student-signature-pad');
     const employeCanvas = document.getElementById('employe-signature-pad');
 

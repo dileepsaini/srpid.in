@@ -63,6 +63,12 @@
                 "menu_active": "admin.student.index"
             },
             {
+                "keyword": ["School Payments", "Payment Ledger", "School Fee Collection", "Installments"],
+                "title": "School Payments",
+                "route_name": "admin.schoolPayments.index",
+                "menu_active": "admin.schoolPayments.*"
+            },
+            {
                 "keyword": [
                     "All Roles",
                     "Manage Role",

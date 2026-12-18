@@ -61,6 +61,15 @@ Route::middleware(['admin', 'admin.permission'])->group(function () {
         Route::get('edit', 'edit')->name('edit');
     });
 
+    Route::controller('SchoolPaymentController')->prefix('school-payments')->name('schoolPayments.')->group(function () {
+        Route::get('', 'index')->name('index');
+        Route::get('{school}', 'show')->name('show');
+        Route::put('{school}/agreement', 'saveAgreement')->name('agreement');
+        Route::post('{school}/payments', 'storePayment')->name('payment');
+        Route::put('{school}/payments/{payment}', 'updatePayment')->name('editPayment');
+        Route::delete('{school}/payments/{payment}', 'destroyPayment')->name('deletePayment');
+    });
+
     Route::controller('RolesController')->prefix('roles')->name('roles.')->group(function () {
         Route::get('', 'index')->name('index');
         Route::get('add', 'add')->name('add');
