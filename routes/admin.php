@@ -88,7 +88,6 @@ Route::middleware(['admin', 'admin.permission'])->group(function () {
     // employe
     Route::controller('EmployeController')->name('student.')->prefix('student')->group(function () {
         Route::get('all', 'index')->name('index');
-        Route::get('excel', 'schoolExcel')->name('excel');
         Route::post('store/{id?}', 'store')->name('store');
         Route::get('csv', 'studentCSV')->name('csv');
         Route::get('excel', 'studentExcel')->name('excel');
