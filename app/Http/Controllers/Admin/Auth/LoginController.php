@@ -25,7 +25,7 @@ class LoginController extends Controller
      *
      * @var string
      */
-    public $redirectTo = 'admin';
+    public $redirectTo = 'admin/dashboard';
 
     /**
      * Show the application's login form.
@@ -96,6 +96,7 @@ class LoginController extends Controller
     {
         $this->guard('admin')->logout();
         $request->session()->invalidate();
-        return $this->loggedOut($request) ?: redirect($this->redirectTo);
+        $request->session()->regenerateToken();
+        return $this->loggedOut($request) ?: to_route('admin.login');
     }
 }

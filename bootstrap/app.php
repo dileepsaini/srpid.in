@@ -79,6 +79,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
+            if (in_array($response->getStatusCode(), [405, 419], true) && !request()->expectsJson() && !request()->is('api/*')) {
+                if (request()->is('admin') || request()->is('admin/*')) {
+                    return to_route('admin.login');
+                }
+
+                if ($response->getStatusCode() === 405) {
+                    return to_route('home');
+                }
+            }
+
             return $response;
         });
     })->create();
