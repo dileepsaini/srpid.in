@@ -823,12 +823,7 @@ public function ImgUpdate(Request $request)
     $adminId = auth()->guard('admin')->id();
     abort_unless($schoolId && ($adminId == 1 || $schoolId === (int) $adminId), 403);
 
-    $existingMobiles = Student::where('school_id', $schoolId)->where('deleted', 0)->pluck('mobile')->filter()->map(fn ($value) => trim((string) $value))->all();
-    $existingEmails  = Student::where('school_id', $schoolId)->where('deleted', 0)->pluck('email_id')->filter()->map(fn ($value) => strtolower(trim((string) $value)))->all();
-    $seenMobiles = [];
-    $seenEmails = [];
-
-    $importedData = [];
+    $importedCount = 0;
 
     foreach ($sheetData as $row) {
         $data = ['school_id' => $schoolId];
@@ -836,21 +831,22 @@ public function ImgUpdate(Request $request)
             $data[$fieldName] = $row[$index] ?? null;
         }
 
-        $mobile = trim((string) ($data['mobile'] ?? ''));
-        $email = strtolower(trim((string) ($data['email_id'] ?? '')));
-        if (($mobile !== '' && (in_array($mobile, $existingMobiles, true) || isset($seenMobiles[$mobile])))
-            || ($email !== '' && (in_array($email, $existingEmails, true) || isset($seenEmails[$email])))) {
+        // Skip completely empty spreadsheet rows, but do not filter on field values.
+        if (count(array_filter($data, fn ($value) => $value !== null && trim((string) $value) !== '')) === 1) {
             continue;
         }
 
-        Student::create($data);
-        if ($mobile !== '') $seenMobiles[$mobile] = true;
-        if ($email !== '') $seenEmails[$email] = true;
-        $importedData[] = $data;
+        try {
+            Student::create($data);
+            $importedCount++;
+        } catch (\Throwable $exception) {
+            // Keep processing the remaining rows when a single row cannot be stored.
+            report($exception);
+        }
     }
 
-    if (!empty($importedData)) {
-        return redirect()->route('admin.student.index')->with('success', 'Excel data imported successfully!');
+    if ($importedCount > 0) {
+        return redirect()->route('admin.student.index')->with('success', "Excel data imported successfully! {$importedCount} rows inserted.");
     } else {
         return redirect()->route('admin.student.index')->with('error', 'No valid data to import.');
     }
