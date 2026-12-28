@@ -5,11 +5,15 @@
             <div class="card">
                 <div class="card-body p-3">
                   @php
+                    $isStaff = $isStaff ?? (request('type') === 'staff');
                     $allFields = [
-                        'student_name', 'profile', 'email_id', 'mobile', 'address', 'father_name', 'father_image',
+                        $isStaff ? 'emp_name' : 'student_name',
+                        'profile', 'email_id', 'mobile', 'address', 'father_name', 'father_image',
                         'mother_name', 'mother_image', 'guardian_image', 'dob', 'class', 'section', 'session', 'adm_no',
                         'studen_signature', 'employe_signature', 'medium', 'bus', 'blood_group', 'roll_no',
-                        'designation', 'husband_name', 'emp_id', 'emp_name', 'blank_1', 'blank_2'
+                        'designation', 'husband_name', 'emp_id',
+                        ...($isStaff ? [] : ['emp_name']),
+                        'blank_1', 'blank_2'
                     ];
                 @endphp
                 <form action="{{ route('admin.student.store') }}" method="POST" enctype="multipart/form-data" id="myform">

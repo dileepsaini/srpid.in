@@ -373,11 +373,23 @@ class EmployeController extends Controller
     public function create(Request $request)
     {
         $school_id = $request->school_id;
-        $pageTitle     = "Add Student";
-        $adminId       = auth()->guard('admin')->id();
-        $admin         = Admin::find($school_id);
-        $allowedFields = array_filter(explode(',', $admin->fields ?? ''));
-        return view('admin.student.create', compact('pageTitle', 'allowedFields','school_id'));
+        $isStaff   = $request->query('type') === 'staff';
+        $pageTitle = $isStaff ? 'Add Staff' : 'Add Student';
+        $admin     = Admin::find($school_id);
+        $allowedFields = array_values(array_filter(explode(',', $admin->fields ?? '')));
+
+        if ($isStaff) {
+            $allowedFields = array_values(array_unique(array_map(
+                fn ($field) => $field === 'student_name' ? 'emp_name' : $field,
+                $allowedFields
+            )));
+
+            if (!in_array('emp_name', $allowedFields, true)) {
+                array_unshift($allowedFields, 'emp_name');
+            }
+        }
+
+        return view('admin.student.create', compact('pageTitle', 'allowedFields', 'school_id', 'isStaff'));
     }
 
     public function studentCSV(Request $request)

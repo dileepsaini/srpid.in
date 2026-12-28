@@ -40,10 +40,18 @@
                     <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Student">
                     <span>Add Student</span>
                 </a>
+                <a href="javascript:void(0)" class="app-card add_staff_btn">
+                    <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Staff">
+                    <span>Add Staff</span>
+                </a>
             @else
                 <a href="{{ route('admin.student.create') }}?school_id={{ $currentAdminId }}" class="app-card">
                     <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Student">
                     <span>Add Student</span>
+                </a>
+                <a href="{{ route('admin.student.create') }}?school_id={{ $currentAdminId }}&type=staff" class="app-card">
+                    <img src="{{ asset('assets/icon/Add-Students.jpg') }}" alt="Add Staff">
+                    <span>Add Staff</span>
                 </a>
             @endif
         @endpermit
@@ -274,7 +282,15 @@
             }
         });
 
+        let createType = 'student';
+
         $(document).on('click', '.add_student_btn', function () {
+            createType = 'student';
+            $('#SelectSchool').modal('show');
+        });
+
+        $(document).on('click', '.add_staff_btn', function () {
+            createType = 'staff';
             $('#SelectSchool').modal('show');
         });
 
@@ -284,7 +300,11 @@
                 alert('Please select school');
                 return false;
             } else {
-                window.location.href = "{{ route('admin.student.create') }}?school_id=" + encodeURIComponent(school);
+                let url = "{{ route('admin.student.create') }}?school_id=" + encodeURIComponent(school);
+                if (createType === 'staff') {
+                    url += "&type=staff";
+                }
+                window.location.href = url;
             }
         });
     });

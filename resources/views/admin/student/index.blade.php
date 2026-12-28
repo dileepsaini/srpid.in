@@ -220,20 +220,30 @@
     @endphp
 
     @if(!$isSchoolLogin)
-        {{-- Super Admin ke liye: Add New Student --}}
+        {{-- Super Admin ke liye: Add New Student & Staff --}}
         @permit('admin.student.store')
             <button class="btn btn-outline--primary" data-modal_title="@lang('Add New Student')" type="button">
                 <a href="#" rel="noopener noreferrer" class="add_student">
                     <i class="la la-plus"></i>@lang('Add New')
                 </a>
             </button>
+            <button class="btn btn-outline--primary" data-modal_title="@lang('Add New Staff')" type="button">
+                <a href="#" rel="noopener noreferrer" class="add_staff">
+                    <i class="la la-plus"></i>@lang('Add Staff')
+                </a>
+            </button>
         @endpermit
     @else
-        {{-- School login ke liye: Add New Student (apne school ke liye) --}}
+        {{-- School login ke liye: Add New Student & Staff (apne school ke liye) --}}
         @permit('admin.student.store')
             <button class="btn btn-outline--primary" data-modal_title="@lang('Add New Student')" type="button">
                 <a href="{{ route('admin.student.create') }}?school_id={{ $currentAdminId }}" rel="noopener noreferrer">
                     <i class="la la-plus"></i>@lang('Add New')
+                </a>
+            </button>
+            <button class="btn btn-outline--primary" data-modal_title="@lang('Add New Staff')" type="button">
+                <a href="{{ route('admin.student.create') }}?school_id={{ $currentAdminId }}&type=staff" rel="noopener noreferrer">
+                    <i class="la la-plus"></i>@lang('Add Staff')
                 </a>
             </button>
         @endpermit
@@ -657,9 +667,22 @@ $('#SelectSchool').on('shown.bs.modal', function () {
 });
 
 // Then trigger the modal on click
-$(document).on('click', '.add_student', function () {
+let createType = 'student';
+
+$(document).on('click', '.add_student', function (e) {
+    e.preventDefault();
+    createType = 'student';
+    $('.addNew').text('Add Student');
     $('#SelectSchool').modal('show');
 });
+
+$(document).on('click', '.add_staff', function (e) {
+    e.preventDefault();
+    createType = 'staff';
+    $('.addNew').text('Add Staff');
+    $('#SelectSchool').modal('show');
+});
+
 $(document).on('click', '.addNew', function () {
     var school = $('#select_school_1').val();
   
@@ -667,8 +690,11 @@ $(document).on('click', '.addNew', function () {
         alert('Please select school');
         return false;
     }else{
-                window.location.href = "{{ route('admin.student.create') }}?school_id=" + encodeURIComponent(school);
-
+        let url = "{{ route('admin.student.create') }}?school_id=" + encodeURIComponent(school);
+        if (createType === 'staff') {
+            url += "&type=staff";
+        }
+        window.location.href = url;
     }
   
 
