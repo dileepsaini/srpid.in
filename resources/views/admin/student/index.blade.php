@@ -5,6 +5,7 @@
         <span class="badge bg-primary">Total: {{ number_format($studentCounts['total'] ?? 0) }}</span>
         <span class="badge bg-success">Completed: {{ number_format($studentCounts['completed'] ?? 0) }}</span>
         <span class="badge bg-warning text-dark">Incomplete: {{ number_format($studentCounts['incomplete'] ?? 0) }}</span>
+        <span class="badge bg-dark" id="selectedStudentCount">Selected: 0</span>
     </div>
     <div class="row">
         <div class="col-md-3">
@@ -1075,11 +1076,23 @@ $('#loadMoreBtn').on('click', function () {
 //     });
 // });
 
+    function updateSelectedStudentCount() {
+        const total = $('.student-checkbox').length;
+        const selectedCount = $('.student-checkbox:checked').length;
+        $('#selectedStudentCount').text('Selected: ' + selectedCount);
+        $('#selectAll').prop('checked', total > 0 && selectedCount === total);
+    }
+
     $(document).on('change', '#selectAll', function () {
         $('.student-checkbox').prop('checked', $(this).is(':checked'));
+        updateSelectedStudentCount();
+    });
+    $(document).on('change', '.student-checkbox', function () {
+        updateSelectedStudentCount();
     });
     $(document).on('draw.dt', '#studenDatatable', function () {
         $('#selectAll').prop('checked', false);
+        updateSelectedStudentCount();
     });
     $(document).on('click', '#deleteSelected', function () {
         const selected = $('.student-checkbox:checked').map(function () {

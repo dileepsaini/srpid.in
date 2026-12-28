@@ -79,14 +79,25 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
-            if (in_array($response->getStatusCode(), [405, 419], true) && !request()->expectsJson() && !request()->is('api/*')) {
-                if (request()->is('admin') || request()->is('admin/*')) {
-                    return to_route('admin.login');
-                }
+            $statusCode = $response->getStatusCode();
+            $loginErrorMessages = [
+                401 => ['Unauthorized Access', 'Your session is not authorized. Please log in again to continue.'],
+                403 => ['Access Denied', 'You do not have permission or your session expired. Please log in again.'],
+                405 => ['Session Expired or Invalid Request', 'Your session may have timed out or the page was reloaded improperly. Please log in again.'],
+                419 => ['Session Expired', 'Your session has expired after being idle. Please log in again to continue.'],
+                429 => ['Too Many Requests', 'Too many requests were sent in a short time. Please wait a moment and log in again.'],
+                500 => ['Something Went Wrong', 'A server error occurred or your session became invalid. Please log in again.'],
+                503 => ['Service Temporarily Unavailable', 'The server is temporarily busy. Please try logging in again shortly.'],
+            ];
 
-                if ($response->getStatusCode() === 405) {
-                    return to_route('home');
-                }
+            if (array_key_exists($statusCode, $loginErrorMessages) && !request()->expectsJson() && !request()->is('api/*')) {
+                [$title, $message] = $loginErrorMessages[$statusCode];
+
+                return response()->view('errors.login-error', [
+                    'statusCode' => $statusCode,
+                    'title' => $title,
+                    'message' => $message,
+                ], $statusCode);
             }
 
             return $response;
